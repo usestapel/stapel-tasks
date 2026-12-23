@@ -11,6 +11,7 @@ ERR_400_UNKNOWN_PRESET = "error.400.tasks_unknown_preset"
 ERR_400_INVALID_MOVE = "error.400.tasks_invalid_move"
 ERR_400_INVALID_COLUMN = "error.400.tasks_invalid_column"
 ERR_400_INVALID_CHECKLIST_STATE = "error.400.tasks_invalid_checklist_state"
+ERR_400_INVALID_ASSIGNEES = "error.400.tasks_invalid_assignees"
 ERR_403_FORBIDDEN = "error.403.tasks_forbidden"
 ERR_404_BOARD_NOT_FOUND = "error.404.tasks_board_not_found"
 ERR_404_COLUMN_NOT_FOUND = "error.404.tasks_column_not_found"
@@ -28,6 +29,7 @@ STAPEL_TASKS_ERRORS = {
     ERR_400_INVALID_MOVE: "Invalid move: unknown target column or position",
     ERR_400_INVALID_COLUMN: "Invalid column",
     ERR_400_INVALID_CHECKLIST_STATE: "Checklist state must be one of: pending, done, failed",
+    ERR_400_INVALID_ASSIGNEES: "One or more users cannot be assigned to this card",
     ERR_403_FORBIDDEN: "You do not have permission to perform this action",
     ERR_404_BOARD_NOT_FOUND: "Board not found",
     ERR_404_COLUMN_NOT_FOUND: "Column not found",
@@ -49,6 +51,7 @@ __all__ = [
     "ERR_400_INVALID_MOVE",
     "ERR_400_INVALID_COLUMN",
     "ERR_400_INVALID_CHECKLIST_STATE",
+    "ERR_400_INVALID_ASSIGNEES",
     "ERR_403_FORBIDDEN",
     "ERR_404_BOARD_NOT_FOUND",
     "ERR_404_COLUMN_NOT_FOUND",

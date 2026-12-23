@@ -74,7 +74,7 @@
     "id": "tasks.card_lifecycle",
     "title": "Work a card from creation to archive",
     "title_key": "flow.tasks.card_lifecycle.title",
-    "description": "A member reads the board, adds a card, opens it, edits its fields, assigns it, discusses it in comments, ticks its checklist off and finally archives it. Entering a DONE-category column is what completes a card — the module emits task.completed there, never on an explicit 'close' action.",
+    "description": "A member reads the board, adds a card, opens it, edits its fields, assigns it, discusses it in comments, ticks its checklist off and finally archives it. Entering a DONE-category column is what completes a card — the module emits issue.completed there, never on an explicit 'close' action.",
     "description_key": "flow.tasks.card_lifecycle.description",
     "actors": [
       "Workspace member"
@@ -202,14 +202,14 @@
         "order": 20,
         "note": "Emitted when a card is created (projectors subscribe)",
         "note_key": "flow.tasks.card_lifecycle.step.20.note",
-        "ref": "task.created"
+        "ref": "issue.created"
       },
       {
         "kind": "action",
         "order": 21,
         "note": "Emitted when a card enters a DONE-category column",
         "note_key": "flow.tasks.card_lifecycle.step.21.note",
-        "ref": "task.completed"
+        "ref": "issue.completed"
       }
     ]
   },
@@ -256,7 +256,7 @@
         "order": 3,
         "note": "Emitted only when the move was applied",
         "note_key": "flow.tasks.card_move.step.3.note",
-        "ref": "task.moved"
+        "ref": "issue.moved"
       }
     ]
   }

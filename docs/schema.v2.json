@@ -936,6 +936,7 @@
             },
             "description": "Bad Request",
             "x-stapel-errors": [
+              "error.400.tasks_invalid_assignees",
               "error.400.tasks_invalid_features"
             ]
           },
@@ -1312,6 +1313,19 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StapelError"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "x-stapel-errors": [
+              "error.400.tasks_invalid_assignees"
+            ]
           },
           "403": {
             "content": {
@@ -2339,7 +2353,7 @@
       },
       "PatchedTaskUpdateRequest": {
         "type": "object",
-        "description": "Patch a card (only provided fields change).",
+        "description": "Patch a card (only provided fields change).\n\nSend ``priority`` or ``due_at`` as ``null`` to clear it.",
         "properties": {
           "title": {
             "type": "string",

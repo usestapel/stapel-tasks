@@ -21,6 +21,7 @@ scaffolder.
 |-----|--------|---------|----------|---------|
 | SCOPE_PROVIDER | env | dotted path to a ScopeProvider (resolve/filter/permission seam). Default is a single global allow-all scope. | no | stapel_tasks.scope.DefaultScopeProvider |
 | MOVE_POLICY | env | dotted path to a MovePolicy (allow/deny/defer a card move). Default allows any move. | no | stapel_tasks.policy.AllowAllMovePolicy |
+| MEMBERSHIP_VALIDATOR | env | dotted path to a callable `(user_ids, workspace_id) -> allowed ids`, asked before anyone is assigned to a card. Default allows every existing user. | no | stapel_tasks.membership.existing_users |
 | BOARD_PRESETS | env | board-shape presets merged OVER the built-ins (callable → list[ColumnSpec]); None removes. | no | {} |
 | DEFAULT_PAGE_SIZE | env | default page size for the paginated board/task listing. | no | 100 |
 | BOARD_CARDS_MAX | env | cap on the un-paginated whole-board read (`GET boards/{id}/cards`); past it the answer carries `truncated: true`. | no | 2000 |

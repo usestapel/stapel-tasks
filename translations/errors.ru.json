@@ -1,4 +1,5 @@
 {
+  "error.400.tasks_invalid_assignees": "Одного или нескольких пользователей нельзя назначить на эту карточку",
   "error.400.tasks_invalid_checklist_state": "Состояние пункта чек-листа должно быть одним из: pending, done, failed",
   "error.400.tasks_invalid_column": "Неверная колонка",
   "error.400.tasks_invalid_feature_defs": "Неверная схема дополнительных полей",

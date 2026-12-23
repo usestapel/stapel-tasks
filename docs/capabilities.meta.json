@@ -33,7 +33,7 @@
     },
     "create_task": {
       "kind": "gate_function",
-      "intent": "Create a card: validates/normalizes custom-field values, appends it to the end of its column with a fresh fractional position, and emits task.created (plus task.completed if it lands straight in a DONE column) in one mutate_and_emit() unit. This is the creation path — Task.objects.create() skips validation, positioning and the event entirely.",
+      "intent": "Create a card: validates/normalizes custom-field values, appends it to the end of its column with a fresh fractional position, and emits issue.created (plus issue.completed if it lands straight in a DONE column) in one mutate_and_emit() unit. This is the creation path — Task.objects.create() skips validation, positioning and the event entirely.",
       "instead_of": [
         "Task.objects.create()"
       ]
@@ -47,29 +47,29 @@
     },
     "update_task": {
       "kind": "gate_function",
-      "intent": "Patch a card's scalar fields and/or custom-field values, emitting task.updated with the precise changed-field list, and touching only fields that actually differ. Use this instead of task.save(update_fields=...) by hand so the write and the event commit as one unit and changed_fields is accurate rather than guessed."
+      "intent": "Patch a card's scalar fields and/or custom-field values, emitting issue.updated with the precise changed-field list, and touching only fields that actually differ. Use this instead of task.save(update_fields=...) by hand so the write and the event commit as one unit and changed_fields is accurate rather than guessed."
     },
     "move_task": {
       "kind": "gate_function",
-      "intent": "The one function that runs MOVE_POLICY, computes the target fractional position (rebalancing the column if precision is exhausted) and emits task.moved (+ task.completed/uncompletes on DONE-column transitions) as one commit. This is the only sanctioned way to change a card's column or position — assigning task.column directly skips the move-policy check (deny/defer) entirely."
+      "intent": "The one function that runs MOVE_POLICY, computes the target fractional position (rebalancing the column if precision is exhausted) and emits issue.moved (+ issue.completed/uncompletes on DONE-column transitions) as one commit. This is the only sanctioned way to change a card's column or position — assigning task.column directly skips the move-policy check (deny/defer) entirely."
     },
     "set_assignees": {
       "kind": "gate_function",
-      "intent": "Replace a card's assignee set, emitting one task.assigned event per user added/removed rather than a single batch change. Call this instead of task.assignees.set(...) directly whenever anything downstream (notifications, an orchestrator) needs per-user assignment events.",
+      "intent": "Replace a card's assignee set, emitting one issue.assigned event per user added/removed rather than a single batch change. Call this instead of task.assignees.set(...) directly whenever anything downstream (notifications, an orchestrator) needs per-user assignment events.",
       "instead_of": [
         "Task.assignees.set()"
       ]
     },
     "archive_task": {
       "kind": "gate_function",
-      "intent": "Soft-delete a card (is_archived + archived_at) and emit task.archived, idempotently. Use this instead of task.delete() — every positioning helper (create_task/move_task) already filters is_archived=False, so a hard-deleted-outside-this-call card breaks referential integrity for comments/checklist items that still point at it, where an archived one does not.",
+      "intent": "Soft-delete a card (is_archived + archived_at) and emit issue.archived, idempotently. Use this instead of task.delete() — every positioning helper (create_task/move_task) already filters is_archived=False, so a hard-deleted-outside-this-call card breaks referential integrity for comments/checklist items that still point at it, where an archived one does not.",
       "instead_of": [
         "Task.delete()"
       ]
     },
     "add_comment": {
       "kind": "gate_function",
-      "intent": "Add a comment and emit task.comment_added — the human-to-orchestrator reply channel for a managed card. Call this rather than TaskComment.objects.create() directly whenever anything (a pipeline orchestrator) subscribes to the comment event.",
+      "intent": "Add a comment and emit issue.comment_added — the human-to-orchestrator reply channel for a managed card. Call this rather than TaskComment.objects.create() directly whenever anything (a pipeline orchestrator) subscribes to the comment event.",
       "instead_of": [
         "TaskComment.objects.create()"
       ]
@@ -87,7 +87,7 @@
     },
     "set_checklist_item_state": {
       "kind": "gate_function",
-      "intent": "Set a checklist step's state and emit task.checklist_item_changed — the QA channel a projector watches for a FAILED step (a real state, not a missing DONE). Reach for this instead of item.save() directly whenever anything downstream needs to react to a state change; it also rejects any value outside pending/done/failed."
+      "intent": "Set a checklist step's state and emit issue.checklist_item_changed — the QA channel a projector watches for a FAILED step (a real state, not a missing DONE). Reach for this instead of item.save() directly whenever anything downstream needs to react to a state change; it also rejects any value outside pending/done/failed."
     },
     "position_between": {
       "kind": "gate_function",

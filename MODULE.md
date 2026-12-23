@@ -11,7 +11,7 @@
   task/kanban domain. A card's **status is its column** (no separate status
   field); a column's `category` (`backlog/active/review/waiting/done`) is a
   fixed machine vocabulary that owns the semantics configuration must not
-  (when to emit `task.completed`, what "awaiting you" means, how to group
+  (when to emit `issue.completed`, what "awaiting you" means, how to group
   columns in a summary view). All PKs are UUIDs; tenancy is an opaque nullable
   `workspace_id` — **no FK** to any Workspace model.
 - **Workflow-as-data lite** — columns are per-board data; moves default to
@@ -56,17 +56,14 @@
   the opposite operation, and the one core 0.52.x requires alongside it
   (`stapel_core.lifecycle.E001`).
 
-## stapel-core requirement (label ownership)
+## Running next to stapel-core's comm Tasks
 
-stapel-core's background-task persistence app
-(`stapel_core.django.taskstore`) historically claimed the Django label
-`stapel_tasks` — an **unrelated** concept (a comm "Task" is an async
-background function). This module owns the label `stapel_tasks` for the
-generic task domain, so it must run against a **stapel-core whose taskstore
-label is `stapel_taskstore`** (renamed upstream; a pre-1.0 minor). If a host's
-`INSTALLED_APPS` includes both `stapel_core.django.taskstore` (old label) and
-`stapel_tasks`, Django will raise a duplicate-label error. The test harness
-here deliberately does **not** install `taskstore` (see `conftest.py`).
+A stapel-core "comm Task" is a background function call, unrelated to the cards
+here. Both apps install together: core's store
+(`stapel_core.django.taskstore`) has the label `stapel_taskstore`, this module
+has `stapel_tasks`. The action namespace `task.*` belongs to core's comm Tasks;
+this module emits `issue.*` and declares no schema under `task.`
+(`tests/test_comm_task_coexistence.py`).
 
 ## Admin categories (`@access`, admin-suite AS-5)
 
@@ -169,14 +166,14 @@ method body. The DTOs (`dto.py`) are the API models — never ORM instances.
 
 | Kind | Name | Payload (essentials) |
 |---|---|---|
-| Emit | `task.created` | `board_id, task_id, title, column, category, creator_id, origin_*` |
-| Emit | `task.updated` | `task_id, board_id, changed_fields[], actor_id` |
-| Emit | `task.moved` | `task_id, board_id, from/to_column, from/to_category, actor_id` |
-| Emit | `task.assigned` | `task_id, board_id, assignee_id, op(assigned/unassigned)` |
-| Emit | `task.completed` | `task_id, board_id, completed_at, origin_ref` (entered a DONE column) |
-| Emit | `task.comment_added` | `task_id, board_id, comment_id, author_id` (human→projector reply channel) |
-| Emit | `task.checklist_item_changed` | `task_id, item_id, ref, state` (QA channel — a FAILED step) |
-| Emit | `task.archived` | `task_id, board_id, actor_id` |
+| Emit | `issue.created` | `board_id, task_id, title, column, category, creator_id, origin_*` |
+| Emit | `issue.updated` | `task_id, board_id, changed_fields[], actor_id` |
+| Emit | `issue.moved` | `task_id, board_id, from/to_column, from/to_category, actor_id` |
+| Emit | `issue.assigned` | `task_id, board_id, assignee_id, op(assigned/unassigned)` |
+| Emit | `issue.completed` | `task_id, board_id, completed_at, origin_ref` (entered a DONE column) |
+| Emit | `issue.comment_added` | `task_id, board_id, comment_id, author_id` (human→projector reply channel) |
+| Emit | `issue.checklist_item_changed` | `task_id, item_id, ref, state` (QA channel — a FAILED step) |
+| Emit | `issue.archived` | `task_id, board_id, actor_id` |
 | Consume | `user.deleted` | GDPR anonymization |
 | Consume | `user.merged` | `from_user_id, into_user_id, reason` — re-parent `Task.creator`, `Task.assignees` and `TaskComment.author` onto the surviving account |
 | Function | `tasks.get` | `{task_id}` → `{task}` |
@@ -193,14 +190,35 @@ stapel-webhooks arrives.
 transaction. Where both accounts are assigned to the same card the survivor's
 membership stays and the guest's is dropped — the M2M through table is unique
 on `(task, user)`, so the fold is what keeps the set a set. **No
-`task.assigned` fact is emitted**: that fact means "this card became somebody's
+`issue.assigned` fact is emitted**: that fact means "this card became somebody's
 job", and here the same person keeps the same cards under a different id —
 announcing it would fire an assignment notification for work they already had.
 A guest with cards to carry and a survivor this deployment has not projected
 yet raises `actions.MergeTargetNotReady`, so the outbox redelivers rather than
 marking the transfer done. Schema: `schemas/consumes/user.merged.json`.
 
-### 7. Service layer is the primary API
+### 7. `MEMBERSHIP_VALIDATOR` — who may be assigned (dotted path, REPLACE)
+
+`STAPEL_TASKS["MEMBERSHIP_VALIDATOR"]` points at a callable
+`(user_ids, workspace_id) -> iterable of allowed ids`. `user_ids` is a sorted
+list of canonical string ids; `workspace_id` is the board's scope as a string,
+or `None`. The default `stapel_tasks.membership.existing_users` allows every
+existing user. A workspaces-aware host returns the members of the workspace.
+
+The answer is always narrowed to users that exist in this service: an
+assignment is a foreign key, so a user must be projected here before they can
+be assigned, whatever the validator says.
+
+`services.create_task` and `services.set_assignees` ask it, so the REST views
+and in-process callers share one rule; a refusal raises
+`membership.InvalidAssignees` (REST: 400 `error.400.tasks_invalid_assignees`)
+and nothing is written. Only ids being added are asked about: removing, or
+keeping someone who no longer qualifies, is always possible. The `user.merged`
+re-parenting and the Django admin do not go through it. Raise from the
+validator for "could not find out" (`MandateUnavailable`, 503). Guarded by
+`E008`/`E009`.
+
+### 8. Service layer is the primary API
 
 An in-process orchestrator projects cards by calling `stapel_tasks.services`
 directly (`upsert_task_by_origin` / `move_task` / `update_task` /

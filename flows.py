@@ -40,16 +40,16 @@ CARD_LIFECYCLE = Flow(
         "A member reads the board, adds a card, opens it, edits its fields, "
         "assigns it, discusses it in comments, ticks its checklist off and "
         "finally archives it. Entering a DONE-category column is what "
-        "completes a card — the module emits task.completed there, never on "
+        "completes a card — the module emits issue.completed there, never on "
         "an explicit 'close' action."
     ),
     actors=["Workspace member"],
 )
 CARD_LIFECYCLE.action(
-    "task.created", order=20, note="Emitted when a card is created (projectors subscribe)"
+    "issue.created", order=20, note="Emitted when a card is created (projectors subscribe)"
 )
 CARD_LIFECYCLE.action(
-    "task.completed", order=21, note="Emitted when a card enters a DONE-category column"
+    "issue.completed", order=21, note="Emitted when a card enters a DONE-category column"
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -72,6 +72,6 @@ CARD_MOVE.human(order=0, note="The member drags a card into another column")
 CARD_MOVE.function(
     "tasks.move", order=2, note="The same decision reached in-process over comm"
 )
-CARD_MOVE.action("task.moved", order=3, note="Emitted only when the move was applied")
+CARD_MOVE.action("issue.moved", order=3, note="Emitted only when the move was applied")
 
 __all__ = ["BOARD_SETUP", "CARD_LIFECYCLE", "CARD_MOVE"]

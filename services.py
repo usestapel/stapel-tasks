@@ -20,6 +20,7 @@ from django.utils import timezone
 from stapel_core.comm import mutate_and_emit
 
 from . import features as features_seam
+from .membership import canonical_user_ids, check_assignable
 from .models import (
     Board,
     ChecklistItem,
@@ -246,14 +247,18 @@ def create_task(
     origin_ref: str = "",
     origin_meta: dict | None = None,
 ) -> Task:
-    """Create a card and emit ``task.created``.
+    """Create a card and emit ``issue.created``.
 
     Custom-field values are validated + normalized against the board schema
     via the attributes seam. The card is appended to the end of its column.
+    Raises :class:`~stapel_tasks.membership.InvalidAssignees` when
+    ``MEMBERSHIP_VALIDATOR`` refuses any of ``assignee_ids``.
     """
     column = column or _default_column(board)
     features_seam.validate_features(board.feature_defs, features_dto)
     dao = features_seam.normalize_features(board.feature_defs, features_dto)
+    assignees = canonical_user_ids(assignee_ids)
+    check_assignable(assignees, board.workspace_id)
 
     completed_at = timezone.now() if _is_done(column) else None
     with mutate_and_emit() as emit_event:
@@ -273,11 +278,11 @@ def create_task(
             completed_at=completed_at,
             **_user_fk("creator", creator),
         )
-        if assignee_ids:
-            task.assignees.set(list(assignee_ids))
-        emit_event("task.created", _created_payload(task), key=str(task.id))
+        if assignees:
+            task.assignees.set(list(assignees))
+        emit_event("issue.created", _created_payload(task), key=str(task.id))
         if completed_at is not None:
-            emit_event("task.completed", _completed_payload(task, _actor_id(creator)),
+            emit_event("issue.completed", _completed_payload(task, _actor_id(creator)),
                        key=str(task.id))
     return task
 
@@ -345,7 +350,7 @@ _UPDATABLE = {"title", "description", "priority", "due_at", "origin_meta"}
 
 def update_task(task: Task, *, actor=None, features_dto=None, **fields) -> Task:
     """Patch a card's scalar fields (and/or custom-field values) and emit
-    ``task.updated`` with the list of changed field names."""
+    ``issue.updated`` with the list of changed field names."""
     changed_fields: list[str] = []
     for name, value in fields.items():
         if name not in _UPDATABLE:
@@ -367,7 +372,7 @@ def update_task(task: Task, *, actor=None, features_dto=None, **fields) -> Task:
     with mutate_and_emit() as emit_event:
         task.save(update_fields=changed_fields + ["updated_at"])
         emit_event(
-            "task.updated",
+            "issue.updated",
             {
                 "task_id": str(task.id),
                 "board_id": str(task.board_id),
@@ -393,7 +398,7 @@ def move_task(
     None), subject to ``MOVE_POLICY``.
 
     Returns the :class:`MoveDecision`. ``allow`` applies the move (emitting
-    ``task.moved``, plus ``task.completed`` when the card enters a DONE
+    ``issue.moved``, plus ``issue.completed`` when the card enters a DONE
     column); ``deny`` and ``defer`` leave the card untouched — a deferred
     move is a command for an external owner to apply.
     """
@@ -421,7 +426,7 @@ def move_task(
     with mutate_and_emit() as emit_event:
         task.save(update_fields=update_fields)
         emit_event(
-            "task.moved",
+            "issue.moved",
             {
                 "task_id": str(task.id),
                 "board_id": str(task.board_id),
@@ -434,7 +439,7 @@ def move_task(
             key=str(task.id),
         )
         if entered_done:
-            emit_event("task.completed", _completed_payload(task, _actor_id(actor)),
+            emit_event("issue.completed", _completed_payload(task, _actor_id(actor)),
                        key=str(task.id))
     return decision
 
@@ -481,24 +486,30 @@ def _rebalance_column(column: Column, *, exclude_id=None) -> None:
 
 
 def set_assignees(task: Task, user_ids, *, actor=None) -> Task:
-    """Replace a card's assignee set, emitting one ``task.assigned`` per
-    added/removed user."""
-    target = {str(u) for u in (user_ids or [])}
+    """Replace a card's assignee set, emitting one ``issue.assigned`` per
+    added/removed user.
+
+    Only ids being added are put to ``MEMBERSHIP_VALIDATOR``, so a card can
+    still be edited after someone on it stops qualifying. Raises
+    :class:`~stapel_tasks.membership.InvalidAssignees`.
+    """
+    target = canonical_user_ids(user_ids)
     current = {str(u) for u in task.assignees.values_list("pk", flat=True)}
     added = target - current
     removed = current - target
     if not added and not removed:
         return task
+    check_assignable(added, task.board.workspace_id)
     with mutate_and_emit() as emit_event:
         if added:
             task.assignees.add(*added)
         if removed:
             task.assignees.remove(*removed)
         for uid in sorted(added):
-            emit_event("task.assigned", _assigned_payload(task, uid, "assigned", actor),
+            emit_event("issue.assigned", _assigned_payload(task, uid, "assigned", actor),
                        key=str(task.id))
         for uid in sorted(removed):
-            emit_event("task.assigned", _assigned_payload(task, uid, "unassigned", actor),
+            emit_event("issue.assigned", _assigned_payload(task, uid, "unassigned", actor),
                        key=str(task.id))
     return task
 
@@ -507,7 +518,7 @@ def set_assignees(task: Task, user_ids, *, actor=None) -> Task:
 
 
 def archive_task(task: Task, *, actor=None) -> Task:
-    """Soft-delete a card and emit ``task.archived``."""
+    """Soft-delete a card and emit ``issue.archived``."""
     if task.is_archived:
         return task
     with mutate_and_emit() as emit_event:
@@ -515,7 +526,7 @@ def archive_task(task: Task, *, actor=None) -> Task:
         task.archived_at = timezone.now()
         task.save(update_fields=["is_archived", "archived_at", "updated_at"])
         emit_event(
-            "task.archived",
+            "issue.archived",
             {
                 "task_id": str(task.id),
                 "board_id": str(task.board_id),
@@ -530,14 +541,14 @@ def archive_task(task: Task, *, actor=None) -> Task:
 
 
 def add_comment(task: Task, *, body: str, author=None) -> TaskComment:
-    """Add a comment and emit ``task.comment_added`` (the human->orchestrator
+    """Add a comment and emit ``issue.comment_added`` (the human->orchestrator
     reply channel for a managed card)."""
     with mutate_and_emit() as emit_event:
         comment = TaskComment.objects.create(
             task=task, body=body, **_user_fk("author", author)
         )
         emit_event(
-            "task.comment_added",
+            "issue.comment_added",
             {
                 "task_id": str(task.id),
                 "board_id": str(task.board_id),
@@ -574,7 +585,7 @@ def add_checklist_item(
 def set_checklist_item_state(
     item: ChecklistItem, state: str, *, actor=None
 ) -> ChecklistItem:
-    """Set a checklist step's state and emit ``task.checklist_item_changed``
+    """Set a checklist step's state and emit ``issue.checklist_item_changed``
     (the QA channel: a FAILED step is mechanically visible to a projector)."""
     if state not in ChecklistState.values:
         raise ValueError(f"invalid checklist state {state!r}")
@@ -584,7 +595,7 @@ def set_checklist_item_state(
         item.state = state
         item.save(update_fields=["state", "updated_at"])
         emit_event(
-            "task.checklist_item_changed",
+            "issue.checklist_item_changed",
             {
                 "task_id": str(item.task_id),
                 "item_id": str(item.id),

@@ -76,11 +76,11 @@ class TestEmitSchemas:
         services.archive_task(task)
         kinds = {e.event_type for e in captured_events}
         assert {
-            "task.created",
-            "task.moved",
-            "task.completed",
-            "task.updated",
-            "task.checklist_item_changed",
-            "task.comment_added",
-            "task.archived",
+            "issue.created",
+            "issue.moved",
+            "issue.completed",
+            "issue.updated",
+            "issue.checklist_item_changed",
+            "issue.comment_added",
+            "issue.archived",
         } <= kinds

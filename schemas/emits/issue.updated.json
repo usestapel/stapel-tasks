@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "task.updated",
+  "title": "issue.updated",
   "description": "A card's fields changed. Coarse-grained 'the card changed' signal for webhooks/cache invalidation; `changed_fields` names what moved.",
   "type": "object",
   "required": ["task_id", "board_id", "changed_fields"],

@@ -14,7 +14,7 @@ A move (card -> column at a position) is validated by a ``MovePolicy``
   Surfaced as HTTP 202 / ``{"result": "deferred"}``.
 
 This is the synchronous half of the managed-card contract; the async half is
-the ``task.comment_added`` / ``task.checklist_item_changed`` emits an
+the ``issue.comment_added`` / ``issue.checklist_item_changed`` emits an
 orchestrator subscribes to.
 """
 from __future__ import annotations

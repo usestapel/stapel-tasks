@@ -10,6 +10,8 @@ service cannot run with; W-level for entries that only degrade lazily.
   things ever validated here, so nothing said a multi-tenant host was running
   the provider that puts every board in one scope.
 - MOVE_POLICY unimportable / not a MovePolicy -> E (every move needs it).
+- MEMBERSHIP_VALIDATOR unimportable / not callable -> E (every assignment
+  needs it).
 - BOARD_PRESETS entries must be callable or None -> E (board creation from a
   broken preset would crash).
 """
@@ -71,6 +73,30 @@ def check_move_policy(app_configs, **kwargs):
             checks.Error(
                 "STAPEL_TASKS['MOVE_POLICY'] must be a MovePolicy subclass",
                 id="stapel_tasks.E004",
+            )
+        ]
+    return []
+
+
+@checks.register(checks.Tags.compatibility)
+def check_membership_validator(app_configs, **kwargs):
+    from .conf import tasks_settings
+
+    try:
+        validator = tasks_settings.MEMBERSHIP_VALIDATOR
+    except Exception as exc:
+        return [
+            checks.Error(
+                f"STAPEL_TASKS['MEMBERSHIP_VALIDATOR'] could not be imported: {exc}",
+                id="stapel_tasks.E008",
+            )
+        ]
+    if not callable(validator):
+        return [
+            checks.Error(
+                "STAPEL_TASKS['MEMBERSHIP_VALIDATOR'] must be a callable "
+                "(user_ids, workspace_id) -> allowed ids",
+                id="stapel_tasks.E009",
             )
         ]
     return []

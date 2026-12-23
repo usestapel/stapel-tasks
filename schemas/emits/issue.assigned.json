@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "task.assigned",
+  "title": "issue.assigned",
   "description": "A card's assignee set changed — one event per added/removed user.",
   "type": "object",
   "required": ["task_id", "board_id", "assignee_id", "op"],

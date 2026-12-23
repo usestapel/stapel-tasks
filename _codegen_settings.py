@@ -26,9 +26,6 @@ def settings_kwargs(*, root_urlconf: str = "stapel_tasks.codegen_urls") -> dict:
         "stapel_core.django.users",
         "rest_framework",
         "drf_spectacular",
-        # NOTE: stapel_core.django.taskstore is deliberately NOT installed —
-        # it claims the Django label `stapel_tasks`, which this module owns
-        # (MODULE.md §"stapel-core requirement").
         "stapel_tasks",
     ]
 

@@ -14,10 +14,6 @@ def pytest_configure(config):
                 "rest_framework",
                 "stapel_tasks",
             ],
-            # NOTE: stapel_core.django.taskstore is deliberately NOT installed.
-            # It historically claimed the Django label `stapel_tasks` (an
-            # unrelated background-task persistence app); this module owns that
-            # label. See MODULE.md §"stapel-core requirement".
             AUTH_USER_MODEL="users.User",
             DATABASES={
                 "default": {
@@ -112,14 +108,14 @@ def captured_events():
         collected.append(event)
 
     names = [
-        "task.created",
-        "task.updated",
-        "task.moved",
-        "task.assigned",
-        "task.completed",
-        "task.comment_added",
-        "task.checklist_item_changed",
-        "task.archived",
+        "issue.created",
+        "issue.updated",
+        "issue.moved",
+        "issue.assigned",
+        "issue.completed",
+        "issue.comment_added",
+        "issue.checklist_item_changed",
+        "issue.archived",
     ]
     for name in names:
         subscribe_action(name, _handler)

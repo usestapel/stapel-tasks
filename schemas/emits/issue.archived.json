@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "task.archived",
+  "title": "issue.archived",
   "description": "A card was archived (soft-deleted).",
   "type": "object",
   "required": ["task_id", "board_id"],

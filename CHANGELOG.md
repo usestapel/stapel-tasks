@@ -1,5 +1,66 @@
 # Changelog
 
+## Unreleased — 0.5.0
+
+Breaking minor. No migration.
+
+### Renamed
+
+Action names; payloads are unchanged. The `task.*` namespace belongs to
+stapel-core's comm Tasks: with both declaring `task.completed`, a comm Task
+could not reach DONE.
+
+| Old | New |
+|---|---|
+| `task.created` | `issue.created` |
+| `task.updated` | `issue.updated` |
+| `task.moved` | `issue.moved` |
+| `task.assigned` | `issue.assigned` |
+| `task.completed` | `issue.completed` |
+| `task.comment_added` | `issue.comment_added` |
+| `task.checklist_item_changed` | `issue.checklist_item_changed` |
+| `task.archived` | `issue.archived` |
+
+Models, REST paths and fields, and the `tasks.*` comm Functions keep their names.
+
+### Changed
+
+- `PATCH` on a card: an explicit `null` clears `priority` and `due_at`; an
+  absent field is left alone. `null` for `title`, `description` or `features`
+  is still ignored.
+
+### Added
+
+- `STAPEL_TASKS["MEMBERSHIP_VALIDATOR"]` — `(user_ids, workspace_id) ->
+  allowed ids`, asked for every id being assigned (card creation and assignee
+  replacement, REST and services). The default allows existing users only;
+  refusal is 400 `error.400.tasks_invalid_assignees`. The validator's answer
+  is narrowed to users that exist in this service. System checks `E008`,
+  `E009`.
+
+### Upgrade
+
+- Subscribers must switch to the `issue.*` names; a subscription left on
+  `task.*` receives nothing from this module, and `task.completed` /
+  `task.failed` there are core's comm-Task facts. Deliver or drain pending
+  `task.*` outbox rows emitted by this module before upgrading.
+- Rename the events wherever else their names are written down: webhook
+  public-event allow-lists and stored webhook rules, broker topics, ACLs and
+  streams.
+- `TASK_DISPATCH = "bus"` with `ACTION_TRANSPORT = "inprocess"`: stapel-core
+  publishes every action named `task.*` to the bus, so the card events reached
+  out-of-process consumers by that prefix. `issue.*` follow `ACTION_TRANSPORT`
+  and stay in-process: such a consumer stops receiving them even after it
+  renames its subscription. Core has no per-name route for actions; set
+  `STAPEL_COMM["ACTION_TRANSPORT"] = "bus"` in the emitting service and run
+  `manage.py consume_actions` in the consumer. The setting covers every action
+  of the service, so its own `@on_action` handlers (this module's
+  `user.deleted` and `user.merged` among them) then need `consume_actions` too.
+- A user must be projected into this service before being assigned. The
+  default validator refuses ids without a local user row, and so does the
+  module whatever a custom validator answers.
+- No data migration.
+
 ## [0.4.1] — 2026-11-20
 
 Patch. No migration. Requires stapel-core 0.99.3.

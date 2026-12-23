@@ -2,13 +2,6 @@ from django.apps import AppConfig
 
 
 class TasksConfig(AppConfig):
-    # Canonical Django label for the generic task domain. stapel-core's
-    # background-task persistence app (``stapel_core.django.taskstore``)
-    # historically claimed the label ``stapel_tasks`` too — the two are
-    # unrelated ("comm Task" = async background function vs. this user-facing
-    # task/kanban domain). Core renames its taskstore label to
-    # ``stapel_taskstore`` so this module can own ``stapel_tasks`` (see
-    # MODULE.md §"stapel-core requirement").
     name = "stapel_tasks"
     label = "stapel_tasks"
     verbose_name = "Tasks and kanban boards"

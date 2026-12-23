@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "task.completed",
+  "title": "issue.completed",
   "description": "A card entered a DONE-category column. Semantic completion signal; a subscriber need not know the board's workflow.",
   "type": "object",
   "required": ["task_id", "board_id"],

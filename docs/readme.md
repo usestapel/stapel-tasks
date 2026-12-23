@@ -24,9 +24,9 @@ INSTALLED_APPS = [
 path("tasks/", include("stapel_tasks.urls"))
 ```
 
-> **Requires** a stapel-core whose background `taskstore` app uses the label
-> `stapel_taskstore` — this module owns the Django label `stapel_tasks`. See
-> [MODULE.md](https://github.com/usestapel/stapel-tasks/blob/main/MODULE.md).
+> Core's background "comm Task" store (`stapel_core.django.taskstore`, label
+> `stapel_taskstore`) installs alongside this module. The `task.*` actions are
+> core's; this module emits `issue.*`.
 
 ## Concepts
 
@@ -52,14 +52,14 @@ from stapel_tasks import services
 
 board = services.create_board(name="Team", preset="simple")
 card = services.create_task(board=board, title="Ship it")
-services.move_task(card, to_column=board.columns.get(key="done"))  # emits task.completed
+services.move_task(card, to_column=board.columns.get(key="done"))  # emits issue.completed
 ```
 
 ## comm surface
 
 | Kind | Name | Purpose |
 |---|---|---|
-| Emit | `task.created` / `task.updated` / `task.moved` / `task.assigned` / `task.completed` / `task.comment_added` / `task.checklist_item_changed` / `task.archived` | Card lifecycle facts (via the outbox) |
+| Emit | `issue.created` / `issue.updated` / `issue.moved` / `issue.assigned` / `issue.completed` / `issue.comment_added` / `issue.checklist_item_changed` / `issue.archived` | Card lifecycle facts (via the outbox) |
 | Consume | `user.deleted` | GDPR anonymization |
 | Function | `tasks.get` / `tasks.list_board` / `tasks.create` / `tasks.move` / `tasks.comment` | Machine interface / MCP-tool candidates |
 
@@ -69,6 +69,7 @@ services.move_task(card, to_column=board.columns.get(key="done"))  # emits task.
 |---|---|---|
 | `SCOPE_PROVIDER` | single global scope, allow-all | Tenancy resolution/filtering + permissions |
 | `MOVE_POLICY` | allow any move (honours `transitions`) | Drag-and-drop authorization |
+| `MEMBERSHIP_VALIDATOR` | any existing user | Who may be assigned to a card |
 | `BOARD_PRESETS` | `{}` (merged over built-in `simple`) | Board-shape presets |
 | `STORE_UNKNOWN_FEATURES` | `True` | Keep raw custom fields when attributes is absent |
 | `DEFAULT_PAGE_SIZE` | `100` | Card-list page size |

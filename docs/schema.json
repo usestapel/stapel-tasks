@@ -1592,7 +1592,7 @@
       },
       "PatchedTaskUpdateRequest": {
         "type": "object",
-        "description": "Patch a card (only provided fields change).",
+        "description": "Patch a card (only provided fields change).\n\nSend ``priority`` or ``due_at`` as ``null`` to clear it.",
         "properties": {
           "title": {
             "type": "string",

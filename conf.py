@@ -20,6 +20,9 @@ The extension seams (see MODULE.md):
   / ``defer``. ``defer`` is the managed-card path — the move is accepted for
   processing but not applied (an external orchestrator will move it). The
   default allows any move.
+- ``MEMBERSHIP_VALIDATOR`` — ``(user_ids, workspace_id) -> allowed ids``,
+  asked before anyone is assigned to a card. The default allows every
+  existing user.
 - ``BOARD_PRESETS`` — board-shape presets merged OVER the built-ins
   (``simple``). A value is a callable ``() -> list[ColumnSpec]``; ``None``
   removes a built-in. Register at runtime with ``register_board_preset``.
@@ -41,6 +44,8 @@ tasks_settings = AppSettings(
         "SCOPE_PROVIDER": "stapel_tasks.scope.DefaultScopeProvider",
         # Dotted path to a MovePolicy. The default allows any move.
         "MOVE_POLICY": "stapel_tasks.policy.AllowAllMovePolicy",
+        # Dotted path to a callable (user_ids, workspace_id) -> allowed ids.
+        "MEMBERSHIP_VALIDATOR": "stapel_tasks.membership.existing_users",
         # Board presets merged OVER presets.BUILTIN_PRESETS. A value is a
         # zero-arg callable returning a list of ColumnSpec; None removes a
         # built-in.
@@ -66,7 +71,7 @@ tasks_settings = AppSettings(
         # card (soft seam) rather than dropping it.
         "STORE_UNKNOWN_FEATURES": True,
     },
-    import_strings=("SCOPE_PROVIDER", "MOVE_POLICY"),
+    import_strings=("SCOPE_PROVIDER", "MOVE_POLICY", "MEMBERSHIP_VALIDATOR"),
 )
 
 __all__ = ["tasks_settings"]

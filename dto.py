@@ -403,6 +403,8 @@ class TaskCreateRequest:
 class TaskUpdateRequest:
     """Patch a card (only provided fields change).
 
+    Send ``priority`` or ``due_at`` as ``null`` to clear it.
+
     Attributes:
         title: New title.
         description: New description.

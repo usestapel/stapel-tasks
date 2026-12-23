@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "task.created",
+  "title": "issue.created",
   "description": "A card was created on a board. `origin_ref` is set when an external system projected the card; `category` is the fixed machine semantic of the card's column.",
   "type": "object",
   "required": ["board_id", "task_id", "title", "column", "category"],

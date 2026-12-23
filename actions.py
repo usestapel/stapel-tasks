@@ -69,7 +69,7 @@ def handle_user_merged(event):
     stays and the guest's is dropped — the set is a set, and the person ends
     up on the card exactly once.
 
-    No ``task.assigned`` fact is emitted for the transfer. That fact means
+    No ``issue.assigned`` fact is emitted for the transfer. That fact means
     "this card became somebody's job"; here the same person keeps the same
     cards under a different id, and announcing it would fire an assignment
     notification for every card the person already had.

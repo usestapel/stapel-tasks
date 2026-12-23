@@ -11,7 +11,7 @@ the card stops being anyone's job. What is pinned here:
   ``TaskComment.author``;
 * the ``(task, user)`` collision folds instead of raising: a card both
   accounts sat on ends with exactly one membership;
-* no ``task.assigned`` fact is emitted — the same person keeps the same
+* no ``issue.assigned`` fact is emitted — the same person keeps the same
   cards, and announcing it would notify them about work they already had;
 * the handler is idempotent, and a no-op for ids it has never seen;
 * a guest with rows to carry and a survivor this service has not projected
@@ -165,7 +165,7 @@ def test_a_second_delivery_after_a_fold_is_still_one_membership(user, survivor):
 
 
 def test_the_transfer_announces_no_assignment(user, survivor, captured_events):
-    """``task.assigned`` means "this became somebody's job". The same person
+    """``issue.assigned`` means "this became somebody's job". The same person
     keeping the same cards under a new id is not that, and announcing it
     would notify them about work they already had."""
     _seed_guest(user)

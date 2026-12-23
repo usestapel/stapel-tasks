@@ -31,6 +31,7 @@ from .dto import (
     VocabularyTermResponse,
 )
 from .errors import (
+    ERR_400_INVALID_ASSIGNEES,
     ERR_400_INVALID_CHECKLIST_STATE,
     ERR_400_INVALID_COLUMN,
     ERR_400_INVALID_FEATURE_DEFS,
@@ -46,6 +47,7 @@ from .errors import (
 )
 from .features import FeatureValidationError
 from .flows import BOARD_SETUP, CARD_LIFECYCLE, CARD_MOVE
+from .membership import InvalidAssignees
 from .models import Board, ChecklistItem, ChecklistState, Column, ColumnCategory, Task
 from .policy import ALLOW, DEFER, DENY
 from .scope import ADMIN, READ, WRITE, get_scope_provider
@@ -686,6 +688,8 @@ class TaskListCreateView(SerializerSeamMixin, APIView):
             )
         except FeatureValidationError:
             return StapelErrorResponse(400, ERR_400_INVALID_FEATURES)
+        except InvalidAssignees:
+            return StapelErrorResponse(400, ERR_400_INVALID_ASSIGNEES)
         task = _get_task(request, task.id)
         return StapelResponse(
             self.get_response_serializer_class()(task_to_dto(task)),
@@ -726,10 +730,18 @@ class TaskDetailView(SerializerSeamMixin, APIView):
         ser = self.get_request_serializer_class()(data=request.data)
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
+        # DTO attributes the client actually sent through a writable field.
+        sent = {
+            f.source
+            for f in ser.fields.values()
+            if not f.read_only and f.field_name in ser.initial_data
+        }
         fields = {}
         for name in ("title", "description", "priority", "due_at"):
             value = getattr(data, name)
-            if value is not None:
+            # An explicit null clears a nullable field; an absent one is left alone.
+            clears = name in ("priority", "due_at") and name in sent
+            if value is not None or clears:
                 fields[name] = value
         try:
             services.update_task(
@@ -821,9 +833,12 @@ class TaskAssignView(SerializerSeamMixin, APIView):
             return resp
         ser = self.get_request_serializer_class()(data=request.data)
         ser.is_valid(raise_exception=True)
-        services.set_assignees(
-            task, ser.validated_data.assignee_ids, actor=request.user
-        )
+        try:
+            services.set_assignees(
+                task, ser.validated_data.assignee_ids, actor=request.user
+            )
+        except InvalidAssignees:
+            return StapelErrorResponse(400, ERR_400_INVALID_ASSIGNEES)
         task = _get_task(request, task_id)
         return StapelResponse(self.get_response_serializer_class()(task_to_dto(task)))
 

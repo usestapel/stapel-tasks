@@ -1,4 +1,5 @@
 {
+  "error.400.tasks_invalid_assignees": "Uno o varios usuarios no se pueden asignar a esta tarjeta",
   "error.400.tasks_invalid_checklist_state": "El estado del paso debe ser uno de: pending, done, failed",
   "error.400.tasks_invalid_column": "Columna no válida",
   "error.400.tasks_invalid_feature_defs": "Esquema de campos personalizados no válido",

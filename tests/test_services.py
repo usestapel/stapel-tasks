@@ -39,7 +39,7 @@ class TestCards:
     def test_create_emits_created(self, board, captured_events):
         task = services.create_task(board=board, title="Do it")
         assert task.column.key == "todo"
-        created = [e for e in captured_events if e.event_type == "task.created"]
+        created = [e for e in captured_events if e.event_type == "issue.created"]
         assert len(created) == 1
         assert created[0].payload["title"] == "Do it"
         assert created[0].payload["category"] == ColumnCategory.BACKLOG
@@ -48,12 +48,12 @@ class TestCards:
         done = board.columns.get(key="done")
         task = services.create_task(board=board, title="Already done", column=done)
         assert task.completed_at is not None
-        assert any(e.event_type == "task.completed" for e in captured_events)
+        assert any(e.event_type == "issue.completed" for e in captured_events)
 
     def test_update_emits_changed_fields(self, board, captured_events):
         task = services.create_task(board=board, title="t")
         services.update_task(task, title="new", description="d")
-        updated = [e for e in captured_events if e.event_type == "task.updated"]
+        updated = [e for e in captured_events if e.event_type == "issue.updated"]
         assert updated
         assert set(updated[-1].payload["changed_fields"]) == {"title", "description"}
 
@@ -61,7 +61,7 @@ class TestCards:
         task = services.create_task(board=board, title="t")
         captured_events.clear()
         services.update_task(task, title="t")  # unchanged
-        assert not [e for e in captured_events if e.event_type == "task.updated"]
+        assert not [e for e in captured_events if e.event_type == "issue.updated"]
 
 
 @pytest.mark.django_db
@@ -74,8 +74,8 @@ class TestMove:
         task.refresh_from_db()
         assert task.column_id == done.id
         assert task.completed_at is not None
-        assert any(e.event_type == "task.moved" for e in captured_events)
-        assert any(e.event_type == "task.completed" for e in captured_events)
+        assert any(e.event_type == "issue.moved" for e in captured_events)
+        assert any(e.event_type == "issue.completed" for e in captured_events)
 
     def test_move_out_of_done_clears_completed(self, board):
         done = board.columns.get(key="done")
@@ -119,12 +119,12 @@ class TestAssignees:
     def test_set_assignees_emits(self, board, user, other_user, captured_events):
         task = services.create_task(board=board, title="t")
         services.set_assignees(task, [user.id, other_user.id])
-        assigned = [e for e in captured_events if e.event_type == "task.assigned"]
+        assigned = [e for e in captured_events if e.event_type == "issue.assigned"]
         assert len(assigned) == 2
         assert all(e.payload["op"] == "assigned" for e in assigned)
         captured_events.clear()
         services.set_assignees(task, [user.id])  # drop other_user
-        assigned = [e for e in captured_events if e.event_type == "task.assigned"]
+        assigned = [e for e in captured_events if e.event_type == "issue.assigned"]
         assert len(assigned) == 1
         assert assigned[0].payload["op"] == "unassigned"
 
@@ -135,14 +135,14 @@ class TestChecklistAndComments:
         task = services.create_task(board=board, title="t")
         item = services.add_checklist_item(task, text="step", ref="s1")
         services.set_checklist_item_state(item, "failed")
-        ev = [e for e in captured_events if e.event_type == "task.checklist_item_changed"]
+        ev = [e for e in captured_events if e.event_type == "issue.checklist_item_changed"]
         assert ev and ev[-1].payload["state"] == "failed"
         assert ev[-1].payload["ref"] == "s1"
 
     def test_comment_emits(self, board, user, captured_events):
         task = services.create_task(board=board, title="t")
         services.add_comment(task, body="hello", author=user)
-        assert any(e.event_type == "task.comment_added" for e in captured_events)
+        assert any(e.event_type == "issue.comment_added" for e in captured_events)
 
 
 @pytest.mark.django_db
@@ -150,7 +150,7 @@ class TestArchiveAndOrigin:
     def test_archive_emits(self, board, captured_events):
         task = services.create_task(board=board, title="t")
         services.archive_task(task)
-        assert any(e.event_type == "task.archived" for e in captured_events)
+        assert any(e.event_type == "issue.archived" for e in captured_events)
         task.refresh_from_db()
         assert task.is_archived
 

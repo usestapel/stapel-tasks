@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "task.comment_added",
+  "title": "issue.comment_added",
   "description": "A comment was added to a card. Doubles as the human->orchestrator reply channel for a managed card (a comment on a WAITING card).",
   "type": "object",
   "required": ["task_id", "board_id", "comment_id"],

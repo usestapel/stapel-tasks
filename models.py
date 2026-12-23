@@ -25,7 +25,7 @@ class ColumnCategory(models.TextChoices):
 
     Column *keys* and names are workflow-as-data (per board); the category
     is the fixed vocabulary that carries meaning no configuration may own:
-    when to emit ``task.completed`` (a card entering a ``DONE`` column),
+    when to emit ``issue.completed`` (a card entering a ``DONE`` column),
     what counts as "awaiting your response" (``WAITING`` — the visually
     primary column), and how to group columns in a business/summary view.
 
@@ -49,7 +49,7 @@ class ChecklistState(models.TextChoices):
 
     ``FAILED`` is a real state, not a missing ``DONE``: a manual-QA step that
     fails is ready-made steps-to-reproduce for a bug card, and the
-    ``task.checklist_item_changed`` emit lets a projector react mechanically.
+    ``issue.checklist_item_changed`` emit lets a projector react mechanically.
     Generic consumers that only need done/pending simply never use FAILED.
     """
 
