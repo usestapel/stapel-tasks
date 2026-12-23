@@ -3,10 +3,11 @@
 Handlers must be idempotent: delivery is at-least-once (outbox retries,
 broker redelivery). Consumes contracts live in ``schemas/consumes/``.
 
-- ``user.deleted`` (from stapel-auth/gdpr) — de-link the account from the
-  cards and comments it authored and drop its assignments.
 - ``user.merged`` (from stapel-auth) — an anonymous guest was absorbed into
   an existing account; carry the guest's authorship and assignments over.
+
+``user.deleted`` and the ``gdpr.*`` erasure actions are subscribed by
+``register_gdpr_owner`` in ``apps.py``; what they erase is in ``erasure.py``.
 """
 import logging
 
@@ -25,20 +26,6 @@ class MergeTargetNotReady(RuntimeError):
     completes once the survivor's user projection lands. An operator seeing
     this in a redelivery loop is looking at an ordering lag, not a defect.
     """
-
-
-@on_action("user.deleted")
-def handle_user_deleted(event):
-    """Erase this module's PII when an account deletion is executed: drop the
-    user's card assignments and anonymize the cards/comments they authored."""
-    from .gdpr import TasksGDPRProvider
-
-    user_id = event.payload.get("user_id")
-    if not user_id:
-        logger.error("user.deleted event without user_id: %s", event.event_id)
-        return
-    TasksGDPRProvider().delete(user_id)
-    logger.info("tasks data anonymized for deleted user %s", user_id)
 
 
 @on_action("user.merged")

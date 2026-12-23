@@ -10,6 +10,8 @@ destroy a whole team's board. So the policy is **anonymize, not delete**:
 - the user is removed from every card's assignee set (their assignment is
   their PII);
 - nothing another user owns is destroyed.
+
+Workspace erasure is a hard delete and lives in ``erasure.py``.
 """
 from stapel_core.gdpr import GDPRProvider
 
@@ -45,18 +47,9 @@ class TasksGDPRProvider(GDPRProvider):
         self.anonymize(user_id)
 
     def anonymize(self, user_id) -> None:
-        from django.contrib.auth import get_user_model
+        from .erasure import erase_account
 
-        from .models import Task, TaskComment
-
-        Task.objects.filter(creator_id=user_id).update(creator=None)
-        TaskComment.objects.filter(author_id=user_id).update(author=None, body="")
-
-        User = get_user_model()
-        user = User.objects.filter(pk=user_id).first()
-        if user is not None:
-            for task in Task.objects.filter(assignees__pk=user_id):
-                task.assignees.remove(user)
+        erase_account(user_id)
 
 
 def _serialize(rows: list[dict]) -> list[dict]:

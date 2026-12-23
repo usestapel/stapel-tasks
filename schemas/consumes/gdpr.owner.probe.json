@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gdpr.owner.probe",
+  "description": "Liveness probe from stapel-gdpr, answered with gdpr.owner.alive. The authoritative schema is the emitter's, stapel-gdpr.",
+  "type": "object",
+  "properties": {
+    "correlation_id": { "type": "string" }
+  },
+  "additionalProperties": true
+}

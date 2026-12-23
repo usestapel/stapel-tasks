@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gdpr.erasure.requested",
+  "description": "An erasure of one subject. Claimed here: account (anonymize) and workspace (delete its boards). The authoritative schema is the emitter's, stapel-gdpr.",
+  "type": "object",
+  "required": ["correlation_id", "subject_type", "subject_key"],
+  "properties": {
+    "correlation_id": { "type": "string" },
+    "subject_type":   { "type": "string" },
+    "subject_key":    { "type": "string" },
+    "workspace_id":   { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}

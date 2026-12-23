@@ -52,7 +52,12 @@ package-dir = {"stapel_tasks" = "."}
 # NOTE: `stapel_tasks.tests` is deliberately NOT listed — flat layout would
 # otherwise ship tests/ inside the wheel. Editable installs still resolve
 # stapel_tasks.tests.urls for the test ROOT_URLCONF.
-packages = ["stapel_tasks", "stapel_tasks.migrations"]
+packages = [
+    "stapel_tasks",
+    "stapel_tasks.management",
+    "stapel_tasks.management.commands",
+    "stapel_tasks.migrations",
+]
 
 [tool.setuptools.package-data]
 stapel_tasks = ["py.typed", "migrations/*.py", "schemas/**/*.json", "docs/capabilities.json", "docs/schema.json", "docs/flows.json", "docs/errors.json", "docs/llms.txt", "translations/*.json", "CONFIG.MD"]

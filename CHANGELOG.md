@@ -1,5 +1,39 @@
 # Changelog
 
+## [Unreleased]
+
+Workspace erasure. No migration, no new setting.
+
+### Added
+
+- The `tasks` data owner registers through `register_gdpr_owner` for
+  `account` and `workspace`, and answers `gdpr.erasure.requested` and
+  `gdpr.owner.probe`. Account erasure does what it did before; its receipt now
+  carries counts.
+- `manage.py tasks_workspace_boards` — list or delete the boards of given
+  workspaces; dry run unless `--apply`.
+
+### Upgrade
+
+- **Declare the workspace scope:** set `"tasks": ["account", "workspace"]` in
+  `STAPEL_GDPR["DATA_OWNERS"]` and bump `DATA_OWNERS_VERSION`. Without it the
+  erasure report may read complete before the boards are gone.
+- **A workspace erasure now deletes boards.** Every board with the erased
+  `workspace_id` is hard-deleted with its columns, cards, checklists and
+  comments, archived ones included. It is on by default, and listing `tasks`
+  in `DATA_OWNERS_OPT_OUT` or declaring it for `account` only does not stop it.
+- **Remove your own registration** if the host calls `register_gdpr_owner` with
+  the name `tasks`: it now fails at boot with "gdpr owner 'tasks' is already
+  registered with different terms".
+- A missing declaration does not by itself stop the boot. `gdpr.W012` reports
+  it only where stapel-tasks and stapel-gdpr share a process.
+- A card of another workspace sitting in a column of the erased one blocks the
+  erasure (`ForeignCardsInWorkspace`, card and board ids only): no receipt, and
+  nothing is deleted until the card is moved.
+- Boards of workspaces erased before this release remain, and existing
+  receipts are not recounted. See "Erasure" in MODULE.md for how to find and
+  remove them.
+
 ## [0.5.1] — 2026-12-23
 
 ### Fixed

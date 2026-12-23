@@ -101,7 +101,7 @@ services.move_task(card, to_column=board.columns.get(key="done"))  # emits issue
 | Kind | Name | Purpose |
 |---|---|---|
 | Emit | `issue.created` / `issue.updated` / `issue.moved` / `issue.assigned` / `issue.completed` / `issue.comment_added` / `issue.checklist_item_changed` / `issue.archived` | Card lifecycle facts (via the outbox) |
-| Consume | `user.deleted` | GDPR anonymization |
+| Consume | `gdpr.erasure.requested` / `gdpr.owner.probe` / `user.deleted` | GDPR: account anonymization, workspace deletion |
 | Function | `tasks.get` / `tasks.list_board` / `tasks.create` / `tasks.move` / `tasks.comment` | Machine interface / MCP-tool candidates |
 
 ## Settings (`STAPEL_TASKS`)

@@ -51,10 +51,60 @@
   (`_codegen.py`), plus `translations/errors.{ru,es}.json`. These are the
   files `@stapel/tasks-react`'s `gen:api` / `gen:flows` / `gen:errors` read;
   `make contract-check` (and `tests/test_contract.py`) fail on drift.
-- **GDPR** — a `user.deleted` consumer that *anonymizes* (cards are shared
-  team artifacts), paired with a `user.merged` consumer that *re-parents* —
+- **GDPR** — a data owner named `tasks` for `account` and `workspace` (see
+  "Erasure" below); account erasure *anonymizes* (cards are shared team
+  artifacts) and is paired with a `user.merged` consumer that *re-parents* —
   the opposite operation, and the one core 0.52.x requires alongside it
   (`stapel_core.lifecycle.E001`).
+
+## Erasure (GDPR data owner `tasks`)
+
+`apps.py` calls `register_gdpr_owner`; `erasure.py` holds what is erased.
+
+| Subject | Effect |
+|---|---|
+| `account` | authorship de-linked, the user's comment bodies scrubbed, assignments dropped |
+| `workspace` | hard delete of every board with that `workspace_id`, archived included: columns, cards, checklists, comments. Un-scoped (`NULL`) boards are never touched |
+
+A card of another workspace sitting in one of the erased columns blocks a
+workspace erasure: `ForeignCardsInWorkspace` (card and board ids only), no
+receipt, nothing deleted. Move the card to a column of its own board.
+
+No card events are emitted for an erasure. There is no workspace export:
+`export` is keyed by user.
+
+**Host declaration.** stapel-gdpr waits only for owners the host declares for
+the subject type:
+
+```python
+STAPEL_GDPR = {"DATA_OWNERS": {"tasks": ["account", "workspace"], ...}}
+```
+
+Bump `DATA_OWNERS_VERSION` with it. Declared for `account` only (or as a bare
+name in the list form), the boards are still deleted on a workspace erasure,
+but the request can report itself deleted before, or without, this module
+having run; stapel-gdpr warns `gdpr.W012` where both are installed together.
+
+**Workspaces erased before the `workspace` claim.** Their boards remain and
+their receipts do not cover them; nothing is back-filled. A request that was
+left timed out waiting for `tasks` can be re-driven with stapel-gdpr's
+`gdpr_redrive_timeouts`. For requests already reported deleted, take the ids
+where stapel-gdpr runs:
+
+```python
+ErasureRequest.objects.filter(subject_type="workspace", state="deleted") \
+    .values_list("subject_key", flat=True)
+```
+
+and pass them where the boards live:
+
+```bash
+manage.py tasks_workspace_boards                        # workspaces holding boards
+manage.py tasks_workspace_boards --workspace-id <id>    # dry run
+manage.py tasks_workspace_boards --workspace-id <id> --apply
+```
+
+The command writes no erasure receipt.
 
 ## Running next to stapel-core's comm Tasks
 
@@ -174,7 +224,9 @@ method body. The DTOs (`dto.py`) are the API models — never ORM instances.
 | Emit | `issue.comment_added` | `task_id, board_id, comment_id, author_id` (human→projector reply channel) |
 | Emit | `issue.checklist_item_changed` | `task_id, item_id, ref, state` (QA channel — a FAILED step) |
 | Emit | `issue.archived` | `task_id, board_id, actor_id` |
-| Consume | `user.deleted` | GDPR anonymization |
+| Consume | `gdpr.erasure.requested` | `account` / `workspace` erasure; answered with `gdpr.section.erased` |
+| Consume | `gdpr.owner.probe` | answered with `gdpr.owner.alive` |
+| Consume | `user.deleted` | GDPR anonymization (deprecated signal) |
 | Consume | `user.merged` | `from_user_id, into_user_id, reason` — re-parent `Task.creator`, `Task.assignees` and `TaskComment.author` onto the surviving account |
 | Function | `tasks.get` | `{task_id}` → `{task}` |
 | Function | `tasks.list_board` | `{board_id, column?, category?, assignee_id?}` → columns + cards-by-column |
