@@ -48,6 +48,17 @@ class ColumnExists(Exception):
     """
 
 
+class ColumnNotOnBoard(Exception):
+    """The target column belongs to another board than the card."""
+
+
+def _check_column(column: Column, board_id) -> None:
+    # An unrefreshed instance keeps the id as it was passed in (str, hex).
+    to_uuid = Board._meta.pk.to_python
+    if to_uuid(column.board_id) != to_uuid(board_id):
+        raise ColumnNotOnBoard(f"column {column.id} is not on board {board_id}")
+
+
 # ── Boards & columns ────────────────────────────────────────────────────
 
 
@@ -247,7 +258,8 @@ def create_task(
     origin_ref: str = "",
     origin_meta: dict | None = None,
 ) -> Task:
-    """Create a card and emit ``issue.created``.
+    """Create a card and emit ``issue.created``, plus one ``issue.assigned``
+    per initial assignee.
 
     Custom-field values are validated + normalized against the board schema
     via the attributes seam. The card is appended to the end of its column.
@@ -255,6 +267,7 @@ def create_task(
     ``MEMBERSHIP_VALIDATOR`` refuses any of ``assignee_ids``.
     """
     column = column or _default_column(board)
+    _check_column(column, board.id)
     features_seam.validate_features(board.feature_defs, features_dto)
     dao = features_seam.normalize_features(board.feature_defs, features_dto)
     assignees = canonical_user_ids(assignee_ids)
@@ -281,6 +294,9 @@ def create_task(
         if assignees:
             task.assignees.set(list(assignees))
         emit_event("issue.created", _created_payload(task), key=str(task.id))
+        for uid in sorted(assignees):
+            emit_event("issue.assigned", _assigned_payload(task, uid, "assigned", creator),
+                       key=str(task.id))
         if completed_at is not None:
             emit_event("issue.completed", _completed_payload(task, _actor_id(creator)),
                        key=str(task.id))
@@ -304,6 +320,9 @@ def upsert_task_by_origin(
     Returns ``(task, created)``. The uniqueness constraint makes concurrent
     projections safe — the loser of a create race falls back to an update.
     """
+    if column is not None:
+        # Before the update path writes anything.
+        _check_column(column, board.id)
     existing = Task.objects.filter(
         board=board, origin_type=origin_type, origin_ref=origin_ref
     ).first()
@@ -402,6 +421,7 @@ def move_task(
     column); ``deny`` and ``defer`` leave the card untouched — a deferred
     move is a command for an external owner to apply.
     """
+    _check_column(to_column, task.board_id)
     from_column = task.column
     decision = get_move_policy().check(
         task=task, from_column=from_column, to_column=to_column, actor=actor

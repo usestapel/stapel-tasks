@@ -169,7 +169,7 @@ method body. The DTOs (`dto.py`) are the API models — never ORM instances.
 | Emit | `issue.created` | `board_id, task_id, title, column, category, creator_id, origin_*` |
 | Emit | `issue.updated` | `task_id, board_id, changed_fields[], actor_id` |
 | Emit | `issue.moved` | `task_id, board_id, from/to_column, from/to_category, actor_id` |
-| Emit | `issue.assigned` | `task_id, board_id, assignee_id, op(assigned/unassigned)` |
+| Emit | `issue.assigned` | `task_id, board_id, assignee_id, op(assigned/unassigned), actor_id` (`actor_id == assignee_id` is self-assignment) |
 | Emit | `issue.completed` | `task_id, board_id, completed_at, origin_ref` (entered a DONE column) |
 | Emit | `issue.comment_added` | `task_id, board_id, comment_id, author_id` (human→projector reply channel) |
 | Emit | `issue.checklist_item_changed` | `task_id, item_id, ref, state` (QA channel — a FAILED step) |

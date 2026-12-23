@@ -25,10 +25,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    # Floor: 0.27.0 ships django/scope.py — MandateScopeMixin and
-    # check_shipped_scope_provider — which the scope seam and its system
-    # checks are built on.
-    "stapel-core>=0.99.3,<1.0",
+    # Floor: 0.100.0 is the first core whose error catalog matches
+    # docs/errors.json.
+    "stapel-core>=0.100.0,<1.0",
     "djangorestframework>=3.14",
     "drf-spectacular>=0.27",
 ]

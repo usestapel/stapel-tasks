@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.5.1] — 2026-12-23
+
+### Fixed
+
+- Card list reads (`GET boards/{id}/cards`, `GET boards/{id}/tasks`,
+  `tasks.list_board`) run a constant number of queries instead of one or two
+  extra per card.
+- Creating a card with assignees emits `issue.assigned` for each, after
+  `issue.created`, as replacing the assignees already did. Subscribers that
+  notify on `issue.assigned` will now notify on creation too.
+- `services.create_task`, `move_task` and `upsert_task_by_origin` refuse a
+  column of another board (`services.ColumnNotOnBoard`) before writing
+  anything. REST and the comm Functions already did.
+
+### Upgrade
+
+- A host that already notifies assignees from its own create flow, or from
+  `issue.created`, must drop that, or it will notify twice now that
+  `issue.assigned` fires on creation.
+- A service-layer call (`move_task` / `create_task` /
+  `upsert_task_by_origin`) with a column from another board is now refused.
+- The floor is `stapel-core>=0.100.0` (was 0.99.3): on older cores the
+  committed `docs/errors.json` does not match what core declares.
+
+### Known limits
+
+- Erasing a workspace does not delete its boards; the host must do that
+  itself, in one `transaction.atomic()` block:
+  `Task.objects.filter(board__workspace_id=ws).delete()`, then
+  `Board.objects.filter(workspace_id=ws).delete()`. Deleting a board or column
+  that still holds cards raises Django's `ProtectedError`, whose text carries
+  card titles, so do not log it verbatim. A card of another board sitting in
+  one of these columns has to be moved out first; the Django admin can still
+  put one there, as the services could before this release.
+
 ## [0.5.0] — 2026-12-23
 
 Breaking minor. No migration.
