@@ -140,7 +140,7 @@ def task_to_dto(task: Task) -> TaskResponse:
         title=task.title,
         description=task.description,
         creator_id=str(task.creator_id) if task.creator_id else None,
-        assignee_ids=[str(u.pk) for u in task.assignees.all()],
+        assignee_ids=sorted(str(u.pk) for u in task.assignees.all()),
         priority=task.priority,
         due_at=task.due_at,
         parent_id=str(task.parent_id) if task.parent_id else None,

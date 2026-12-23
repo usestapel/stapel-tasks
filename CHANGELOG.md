@@ -13,6 +13,8 @@
 - `services.create_task`, `move_task` and `upsert_task_by_origin` refuse a
   column of another board (`services.ColumnNotOnBoard`) before writing
   anything. REST and the comm Functions already did.
+- `assignee_ids` is now sorted by id; before, the order was whatever the
+  database returned.
 
 ### Upgrade
 
@@ -23,6 +25,10 @@
   `upsert_task_by_origin`) with a column from another board is now refused.
 - The floor is `stapel-core>=0.100.0` (was 0.99.3): on older cores the
   committed `docs/errors.json` does not match what core declares.
+- This includes a card that already sits in another board's column:
+  reordering it there, or upserting it with that column, is refused until it
+  is moved to its own board. Find such cards with
+  `Task.objects.exclude(column__board_id=F("board_id"))`.
 
 ### Known limits
 
